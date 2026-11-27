@@ -1,0 +1,24 @@
+# Build & packaging outputs
+build/
+dist/
+out/
+
+# Compiled binaries & object files
+*.exe
+*.zip
+*.dll
+*.o
+*.obj
+*.a
+*.res
+
+# Runtime config & portable marker
+vicarius.ini
+vicarius.ini.tmp
+portable.flag
+
+# IDE & editor caches
+.vs/
+.vscode/
+.cache/
+CMakeUserPresets.json
