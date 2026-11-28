@@ -13,6 +13,7 @@
 #include <string>
 
 struct ImFont;
+struct ImGuiContext;
 
 class GuiWindow {
 public:
@@ -103,6 +104,7 @@ private:
     IDXGISwapChain* swapChain_{nullptr};
     ID3D11RenderTargetView* mainRenderTargetView_{nullptr};
     ID3D11ShaderResourceView* halftoneSRV_{nullptr};
+    ImGuiContext* imguiCtx_{nullptr};
 
     ImFont* fontMasthead_{nullptr};   // 38px Bold
     ImFont* fontTitle_{nullptr};      // 24px Bold
@@ -137,6 +139,8 @@ private:
     float minTrayPillAnim_{0.0f};
     float scanCodePillAnim_{1.0f};
     float themePillAnim_{0.0f};
+    float oskAutoClosePillAnim_{0.0f};
+    std::array<float, 6> sysOskInfoAnim_{};
     bool overviewInspectRightStick_{false};
     float swapSticksFlashAnim_{0.0f};
     std::array<float, 4> profileCardHoverAnim_{};

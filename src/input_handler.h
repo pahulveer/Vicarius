@@ -2,6 +2,7 @@
 
 #include "battery_tracker.h"
 #include "config.h"
+#include "manga_osk.h"
 
 #include <SDL3/SDL.h>
 #include <windows.h>
@@ -19,6 +20,8 @@ public:
     using PauseCallback = std::function<void(bool)>;
     using ModeCallback = std::function<void(AppMode)>;
     using ConfigCallback = std::function<void(const VicariusConfig&)>;
+    using OskToggleCallback = std::function<void()>;
+    using OskInputCallback = std::function<void(const OskGamepadState&, std::uint64_t)>;
 
     explicit InputHandler(
         PauseCallback onPauseChanged = nullptr,
@@ -50,6 +53,10 @@ public:
 
     void SetSuppressChords(bool suppress) noexcept { suppressChords_ = suppress; }
     [[nodiscard]] std::uint32_t GetLiveButtonMask() const noexcept { return liveButtonMask_; }
+
+    void SetOskCallbacks(OskToggleCallback onToggle, OskInputCallback onInput);
+    void SetOskActive(bool active);
+    [[nodiscard]] bool IsOskActive() const noexcept { return oskActive_; }
 
     [[nodiscard]] bool IsControllerConnected() const;
     [[nodiscard]] std::string GetConnectedGamepadName() const;
@@ -135,6 +142,8 @@ private:
     PauseCallback onPauseChanged_;
     ModeCallback onModeChanged_;
     ConfigCallback onConfigChanged_;
+    OskToggleCallback onOskToggle_;
+    OskInputCallback onOskInput_;
 
     bool hasLastTickTime_{false};
     std::chrono::steady_clock::time_point lastTickTime_{};
@@ -143,9 +152,12 @@ private:
     bool paused_{false};
     AppMode mode_{AppMode::Desktop};
     bool suppressChords_{false};
+    bool oskActive_{false};
+    std::uint32_t oskWaitReleaseMask_{0};
     bool prevPauseChordPressed_{false};
     bool prevModeChordPressed_{false};
     bool prevSwapChordPressed_{false};
+    bool prevOskChordPressed_{false};
     bool shiftActive_{false};
     bool sniperActive_{false};
 

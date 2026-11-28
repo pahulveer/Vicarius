@@ -16,6 +16,7 @@ public:
         Callback onOpenConsole,
         Callback onTogglePause,
         Callback onSwitchMode,
+        Callback onToggleOsk,
         Callback onExit
     );
     ~TrayIcon();
@@ -42,6 +43,7 @@ private:
     static constexpr UINT_PTR kMenuTogglePause = 1001;
     static constexpr UINT_PTR kMenuSwitchMode = 1002;
     static constexpr UINT_PTR kMenuExit = 1003;
+    static constexpr UINT_PTR kMenuToggleOsk = 1004;
 
     HINSTANCE instance_{nullptr};
     HWND hwnd_{nullptr};
@@ -56,5 +58,6 @@ private:
     Callback onOpenConsole_;
     Callback onTogglePause_;
     Callback onSwitchMode_;
+    Callback onToggleOsk_;
     Callback onExit_;
 };

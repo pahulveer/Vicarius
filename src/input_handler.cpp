@@ -130,6 +130,25 @@ void InputHandler::ToggleMode() {
     SetMode(mode_ == AppMode::Desktop ? AppMode::Game : AppMode::Desktop);
 }
 
+void InputHandler::SetOskCallbacks(OskToggleCallback onToggle, OskInputCallback onInput) {
+    onOskToggle_ = std::move(onToggle);
+    onOskInput_ = std::move(onInput);
+}
+
+void InputHandler::SetOskActive(bool active) {
+    if (oskActive_ == active) {
+        return;
+    }
+    oskActive_ = active;
+    if (oskActive_) {
+        ReleaseAllHeldInputs();
+        oskWaitReleaseMask_ = 0;
+    } else {
+        oskWaitReleaseMask_ = liveButtonMask_;
+        prevInputState_ = liveInputState_;
+    }
+}
+
 void InputHandler::StartStickZeroing() {
     zeroing_ = true;
     zeroStartTicks_ = SDL_GetTicks();
@@ -198,6 +217,8 @@ void InputHandler::Update() {
         prevPauseChordPressed_ = false;
         prevModeChordPressed_ = false;
         prevSwapChordPressed_ = false;
+        prevOskChordPressed_ = false;
+        oskWaitReleaseMask_ = 0;
         shiftActive_ = false;
         sniperActive_ = false;
         rawLeftX_ = rawLeftY_ = calLeftX_ = calLeftY_ = 0.0f;
@@ -358,6 +379,41 @@ void InputHandler::ProcessGamepad(SDL_Gamepad* gamepad, float dt) {
             }
         }
         prevSwapChordPressed_ = swapChord;
+
+        const bool oskChord = (cfg.chordOsk.buttonMask != 0) && ((mask & cfg.chordOsk.buttonMask) == cfg.chordOsk.buttonMask);
+        if (oskChord && !prevOskChordPressed_) {
+            if (onOskToggle_) {
+                onOskToggle_();
+            }
+        }
+        prevOskChordPressed_ = oskChord;
+    }
+
+    if (oskActive_) {
+        if (onOskInput_) {
+            OskGamepadState oskState{};
+            oskState.leftStickX = calLeftX_;
+            oskState.leftStickY = calLeftY_;
+            oskState.dpadUp = liveInputState_[static_cast<std::size_t>(ControllerInput::DpadUp)];
+            oskState.dpadDown = liveInputState_[static_cast<std::size_t>(ControllerInput::DpadDown)];
+            oskState.dpadLeft = liveInputState_[static_cast<std::size_t>(ControllerInput::DpadLeft)];
+            oskState.dpadRight = liveInputState_[static_cast<std::size_t>(ControllerInput::DpadRight)];
+            oskState.buttonA = liveInputState_[static_cast<std::size_t>(ControllerInput::ButtonA)];
+            oskState.buttonB = liveInputState_[static_cast<std::size_t>(ControllerInput::ButtonB)];
+            oskState.buttonX = liveInputState_[static_cast<std::size_t>(ControllerInput::ButtonX)];
+            oskState.buttonY = liveInputState_[static_cast<std::size_t>(ControllerInput::ButtonY)];
+            oskState.leftBumper = liveInputState_[static_cast<std::size_t>(ControllerInput::LeftBumper)];
+            oskState.rightBumper = liveInputState_[static_cast<std::size_t>(ControllerInput::RightBumper)];
+            oskState.leftTrigger = liveInputState_[static_cast<std::size_t>(ControllerInput::LeftTrigger)];
+            oskState.rightTrigger = liveInputState_[static_cast<std::size_t>(ControllerInput::RightTrigger)];
+            oskState.start = liveInputState_[static_cast<std::size_t>(ControllerInput::Start)];
+            onOskInput_(oskState, SDL_GetTicks());
+        }
+        return;
+    }
+
+    if (oskWaitReleaseMask_ != 0) {
+        oskWaitReleaseMask_ &= mask;
     }
 
     if (paused_) {
@@ -392,7 +448,8 @@ void InputHandler::ProcessGamepad(SDL_Gamepad* gamepad, float dt) {
             prevInputState_[i] = liveInputState_[i];
             continue;
         }
-        UpdateInputSlot(static_cast<ControllerInput>(i), liveInputState_[i], profile, useShift, cfg.useHardwareScanCodes);
+        const bool effectivePressed = liveInputState_[i] && ((oskWaitReleaseMask_ & (1u << i)) == 0);
+        UpdateInputSlot(static_cast<ControllerInput>(i), effectivePressed, profile, useShift, cfg.useHardwareScanCodes);
         if (logicalHeld_[i] && activeBindings_[i].kind == BindingKind::SniperMode) {
             sniperActive_ = true;
         }

@@ -66,6 +66,8 @@ add_executable(Vicarius WIN32
     src/config.h
     src/gui_window.cpp
     src/gui_window.h
+    src/manga_osk.cpp
+    src/manga_osk.h
     src/manga_ui.cpp
     src/manga_ui.h
     src/input_handler.cpp

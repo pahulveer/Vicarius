@@ -80,6 +80,7 @@ GuiWindow::GuiWindow(HINSTANCE instance, InputHandler& inputHandler, VicariusCon
     minTrayPillAnim_ = config_.startMinimizedToTray ? 1.0f : 0.0f;
     scanCodePillAnim_ = config_.useHardwareScanCodes ? 1.0f : 0.0f;
     themePillAnim_ = config_.darkMangaTheme ? 1.0f : 0.0f;
+    oskAutoClosePillAnim_ = config_.osk.autoCloseOnEnter ? 1.0f : 0.0f;
 }
 
 GuiWindow::~GuiWindow() {
@@ -88,9 +89,11 @@ GuiWindow::~GuiWindow() {
         configDirty_ = false;
     }
     if (imguiInitialized_) {
+        ImGui::SetCurrentContext(imguiCtx_);
         ImGui_ImplDX11_Shutdown();
         ImGui_ImplWin32_Shutdown();
-        ImGui::DestroyContext();
+        ImGui::DestroyContext(imguiCtx_);
+        imguiCtx_ = nullptr;
         imguiInitialized_ = false;
     }
     CleanupDeviceD3D();
@@ -167,7 +170,8 @@ bool GuiWindow::Initialize() {
     }
 
     IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
+    imguiCtx_ = ImGui::CreateContext();
+    ImGui::SetCurrentContext(imguiCtx_);
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
 
@@ -270,6 +274,9 @@ void GuiWindow::LoadFonts() {
 }
 
 void GuiWindow::ApplyMangaStyle() {
+    if (imguiCtx_ != nullptr) {
+        ImGui::SetCurrentContext(imguiCtx_);
+    }
     const MangaPalette pal = GetMangaPalette(config_.darkMangaTheme);
     ImGuiStyle& style = ImGui::GetStyle();
     style = ImGuiStyle{};
@@ -359,6 +366,7 @@ void GuiWindow::Render() {
         return;
     }
 
+    ImGui::SetCurrentContext(imguiCtx_);
     ImGui_ImplDX11_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
@@ -1710,7 +1718,9 @@ void GuiWindow::RenderKeymapChords(
             } else if (recordingChordMask_ != 0) {
                 SystemChord* target = (recordingChordIdx_ == 0)
                     ? &config_.chordPause
-                    : ((recordingChordIdx_ == 1) ? &config_.chordMode : &config_.chordSwapSticks);
+                    : ((recordingChordIdx_ == 1)
+                        ? &config_.chordMode
+                        : ((recordingChordIdx_ == 2) ? &config_.chordSwapSticks : &config_.chordOsk));
                 target->buttonMask = recordingChordMask_;
                 recordingChordIdx_ = -1;
                 recordingChordMask_ = 0;
@@ -1742,14 +1752,15 @@ void GuiWindow::RenderKeymapChords(
         const char* desc;
         SystemChord* chord;
     };
-    ChordItem items[3] = {
+    ChordItem items[4] = {
         {"TOGGLE PAUSE / RESUME", "Default: LB + RB + START. Pauses/resumes all simulated input.", &config_.chordPause},
         {"SWITCH DESKTOP / GAME MODE", "Default: LB + RB + BACK. Switches active profile instantly.", &config_.chordMode},
-        {"QUICK SWAP STICKS", "Optional: Swaps Left & Right Stick roles in the active profile.", &config_.chordSwapSticks}
+        {"QUICK SWAP STICKS", "Optional: Swaps Left & Right Stick roles in the active profile.", &config_.chordSwapSticks},
+        {"TOGGLE ON-SCREEN KEYBOARD", "Default: L3 + R3. Pops up the zero-focus Manga OSK over any app.", &config_.chordOsk}
     };
 
-    const float rowH = 74.0f * dpiScale_;
-    for (int idx = 0; idx < 3; ++idx) {
+    const float rowH = 66.0f * dpiScale_;
+    for (int idx = 0; idx < 4; ++idx) {
         const ImVec2 rMin(p0.x + padX, curY);
         const ImVec2 rMax(rMin.x + rowW, rMin.y + rowH);
         const bool isRec = (recordingChordIdx_ == idx);
@@ -1801,7 +1812,7 @@ void GuiWindow::RenderKeymapChords(
         }
         ImGui::PopFont();
 
-        curY += rowH + 12.0f * dpiScale_;
+        curY += rowH + 8.0f * dpiScale_;
     }
 }
 
@@ -2244,6 +2255,134 @@ void GuiWindow::RenderSystemTab(
             configChanged = true;
         }
 
+        // ON-SCREEN KEYBOARD PANEL
+        ImGui::Spacing();
+        ImGui::PushFont(fontTitle_);
+        ImGui::TextUnformatted("ON-SCREEN KEYBOARD");
+        ImGui::PopFont();
+        ImGui::Spacing();
+
+        ImGui::PushFont(fontLabel_);
+        const float badgeSz = 18.0f * dpiScale_;
+        const float oskLblW = 145.0f * dpiScale_;
+
+        auto drawOskLabeledRow = [&](const char* label, int infoIdx, const char* tipTitle, const char* tipDesc, auto&& widgetFn) {
+            const ImVec2 rowMin = ImGui::GetCursorScreenPos();
+            const float rowH = ImGui::GetFrameHeight();
+            const ImVec2 rowMax(rowMin.x + contentW, rowMin.y + rowH);
+            ImDrawList* d = ImGui::GetWindowDrawList();
+            const ImVec2 lblSz = fontLabel_->CalcTextSizeA(fontLabel_->FontSize, oskLblW, 0.0f, label);
+            d->AddText(fontLabel_, fontLabel_->FontSize, ImVec2(rowMin.x, rowMin.y + (rowH - lblSz.y) * 0.5f), pal.ink, label);
+
+            ImGui::SetCursorScreenPos(ImVec2(rowMin.x + oskLblW, rowMin.y));
+            ImGui::SetNextItemWidth(contentW - oskLblW);
+            widgetFn();
+
+            const bool hov = ImGui::IsMouseHoveringRect(rowMin, rowMax, true) || ImGui::IsItemHovered();
+            const float bX = std::min(rowMin.x + lblSz.x + 6.0f * dpiScale_, rowMin.x + oskLblW - badgeSz - 4.0f * dpiScale_);
+            DrawMangaInfoBadge(
+                ImVec2(bX, rowMin.y + (rowH - badgeSz) * 0.5f),
+                badgeSz, hov, sysOskInfoAnim_[static_cast<std::size_t>(infoIdx)],
+                tipTitle, tipDesc, fontLabel_, fontLabel_, pal, dpiScale_
+            );
+        };
+
+        drawOskLabeledRow(
+            "OSK Engine", 0, "On-Screen Keyboard Engine",
+            "Use the built-in zero-focus Vicarius Manga OSK (recommended) or fall back to Windows Touch Keyboard (TabTip.exe).",
+            [&]() {
+                const char* engines[] = {"Vicarius Manga OSK", "Windows Touch Keyboard (TabTip)"};
+                int eIdx = static_cast<int>(config_.osk.engine);
+                if (ImGui::Combo("##OskEngine", &eIdx, engines, 2)) {
+                    config_.osk.engine = (eIdx == 1) ? OskEngine::WindowsTabTip : OskEngine::MangaOsk;
+                    configChanged = true;
+                }
+            }
+        );
+
+        float oskScalePct = config_.osk.scale * 100.0f;
+        if (DrawMangaCalibrationSlider(
+                "##OskScale", "OSK Scale", &oskScalePct, 70.0f, 130.0f, "%.0f%%",
+                "OSK Window Scale",
+                "Scales the Manga On-Screen Keyboard size from 70% to 130%.",
+                sysOskInfoAnim_[1], oskLblW, fontLabel_, fontLabel_, pal, dpiScale_)) {
+            config_.osk.scale = std::clamp(oskScalePct / 100.0f, 0.70f, 1.30f);
+            configChanged = true;
+        }
+
+        float oskOpacityPct = config_.osk.opacity * 100.0f;
+        if (DrawMangaCalibrationSlider(
+                "##OskOpacity", "OSK Opacity", &oskOpacityPct, 60.0f, 100.0f, "%.0f%%",
+                "OSK Window Opacity",
+                "Adjusts OSK transparency (60% to 100%) using WS_EX_LAYERED.",
+                sysOskInfoAnim_[2], oskLblW, fontLabel_, fontLabel_, pal, dpiScale_)) {
+            config_.osk.opacity = std::clamp(oskOpacityPct / 100.0f, 0.60f, 1.00f);
+            configChanged = true;
+        }
+
+        drawOskLabeledRow(
+            "Dock Position", 3, "OSK Dock Position",
+            "Where the Manga OSK appears when toggled: Bottom Center, Top Center, Center, or Remember Last Dragged Position.",
+            [&]() {
+                const char* docks[] = {"Bottom Center", "Top Center", "Center", "Remember Last Dragged Position"};
+                int dIdx = std::clamp(static_cast<int>(config_.osk.dockPosition), 0, 3);
+                if (ImGui::Combo("##OskDock", &dIdx, docks, 4)) {
+                    config_.osk.dockPosition = static_cast<OskDockPosition>(dIdx);
+                    configChanged = true;
+                }
+            }
+        );
+
+        {
+            const ImVec2 acMin = ImGui::GetCursorScreenPos();
+            if (ImGui::Checkbox("Auto-Close on Enter", &config_.osk.autoCloseOnEnter)) {
+                configChanged = true;
+            }
+            const ImVec2 acEnd = ImGui::GetItemRectMax();
+            ImGui::SameLine(0.0f, 4.0f * dpiScale_);
+            const ImVec2 acBadgePos(ImGui::GetCursorScreenPos().x, acMin.y + (acEnd.y - acMin.y - badgeSz) * 0.5f);
+            ImGui::Dummy(ImVec2(badgeSz, acEnd.y - acMin.y));
+            DrawMangaInfoBadge(
+                acBadgePos, badgeSz,
+                ImGui::IsMouseHoveringRect(acMin, ImVec2(acBadgePos.x + badgeSz, acEnd.y), true),
+                sysOskInfoAnim_[4],
+                "Auto-Close on Enter",
+                "Automatically closes the Manga OSK whenever you press Enter (Start or Enter keycap).",
+                fontLabel_, fontLabel_, pal, dpiScale_
+            );
+        }
+
+        if (ImGui::TreeNode("Edit Macro Keys (8 Slots on MACRO Tab)")) {
+            const ImVec2 macTipPos = ImGui::GetCursorScreenPos();
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(pal.muted), "Shortcuts: ^ = Ctrl, ! = Alt, + = Shift, # = Win (e.g. ^C, !TAB). Plain text types as Unicode.");
+            ImGui::Spacing();
+            for (std::size_t m = 0; m < config_.osk.macros.size(); ++m) {
+                char lblBuf[48]{};
+                char txtBuf[128]{};
+                std::snprintf(lblBuf, sizeof(lblBuf), "%s", config_.osk.macros[m].label.c_str());
+                std::snprintf(txtBuf, sizeof(txtBuf), "%s", config_.osk.macros[m].text.c_str());
+
+                ImGui::PushID(static_cast<int>(m));
+                ImGui::Text("M%zu", m + 1);
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(120.0f * dpiScale_);
+                if (ImGui::InputText("##MLbl", lblBuf, sizeof(lblBuf))) {
+                    config_.osk.macros[m].label = lblBuf;
+                    configChanged = true;
+                }
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(contentW - 180.0f * dpiScale_);
+                if (ImGui::InputText("##MTxt", txtBuf, sizeof(txtBuf))) {
+                    config_.osk.macros[m].text = txtBuf;
+                    configChanged = true;
+                }
+                ImGui::PopID();
+            }
+            (void)macTipPos;
+            ImGui::TreePop();
+        }
+        ImGui::PopFont();
+
         ImGui::Spacing();
         ImGui::PushFont(fontLabel_);
         ImGui::Text("PRIVILEGE TOKEN: ");
@@ -2525,8 +2664,11 @@ LRESULT CALLBACK GuiWindow::WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
         return self->HandleMessage(msg, wParam, lParam);
     }
 
-    if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wParam, lParam)) {
-        return 1;
+    if (self != nullptr && self->imguiInitialized_ && self->imguiCtx_ != nullptr) {
+        ImGui::SetCurrentContext(self->imguiCtx_);
+        if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wParam, lParam)) {
+            return 1;
+        }
     }
 
     if (self != nullptr) {

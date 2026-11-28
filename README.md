@@ -39,6 +39,7 @@ Drop screenshots into docs/ and uncomment below when ready:
 | **Dual-Mode Engine (`DESKTOP` & `GAME`)** | Smooth sub-pixel desktop cursor + 8-way hardware scan-code `WASD`, 3D camera look, outer-ring auto-sprint, and up to **500 Hz** polling (`SDL_DelayPrecise` + `timeBeginPeriod(1)`). |
 | **100% Flexible Mapping** | Assign **either stick** to Mouse Cursor, 3D Look, Smooth Scroll, WASD, Arrow Keys, or Custom 4-Way keys; one-click **Swap Sticks / Triggers**; **Hold / Toggle / Repeat** activation modes; **Shift-Layer**; and customizable **System Chords**. |
 | **Real Hardware Calibration** | Live stick drift zeroing, dual-stick radar, customizable acceleration curve, inner/outer deadzones, and trigger press/release hysteresis. |
+| **Manga On-Screen Keyboard (OSK)** | Zero-focus-stealing DirectX 11 overlay (`WS_EX_NOACTIVATE`) with **`ABC`**, **`123`**, **`SYM`**, and customizable 8-slot **`MACRO`** layers, controller navigation, Unicode + scan-code injection, adjustable scale/opacity/docking, and optional Windows Touch Keyboard fallback. |
 | **Smart Battery Telemetry & Auto-Start** | Multi-tier SDL3 / Windows Bluetooth / XInput detection (with honest `[ USB / 2.4G ]` dongle handling) and optional silent Windows startup (`--minimized`). |
 
 ---
@@ -53,9 +54,19 @@ Plug in any Xbox, DualSense/DualShock, Switch Pro, or generic SDL-compatible con
 | :--- | :--- |
 | **`LB + RB + Start`** | Pause / Resume controller input |
 | **`LB + RB + Back`** | Toggle between **Desktop Mode** and **Game Mode** |
-| **`System Tray Icon`** | Left-click to open console, right-click for quick actions |
+| **`L3 + R3`** | Toggle the **Manga On-Screen Keyboard (OSK)** |
+| **`System Tray Icon`** | Left-click to open console, right-click for quick actions (including **Toggle On-Screen Keyboard**) |
 
 > **Tip (Xbox Game Bar):** On Windows 10/11, Xbox Game Bar intercepts the **Guide / Home** button by default. To let Vicarius handle it cleanly, open **Windows Settings → Gaming → Game Bar** and turn off *"Allow your controller to open Game Bar"*.
+
+### Manga On-Screen Keyboard (OSK) Controls
+
+Press **`L3 + R3`** (customizable in `02 // KEYMAP → SYSTEM CHORDS`) or use the System Tray menu to pop up the OSK over any app without stealing keyboard focus:
+
+- **`D-Pad / Left Stick`:** Navigate keys (with hold-to-repeat)
+- **`A`:** Type focused key &nbsp;•&nbsp; **`X`:** Backspace &nbsp;•&nbsp; **`Y`:** Space
+- **`LB`:** Shift (double-tap for **Caps Lock**) &nbsp;•&nbsp; **`RB`:** Cycle layer (`ABC` → `123` → `SYM` → `MACRO`)
+- **`LT / RT`:** Move text caret Left / Right &nbsp;•&nbsp; **`Start`:** Enter &nbsp;•&nbsp; **`B`:** Close OSK
 
 ### Quick Profiles
 

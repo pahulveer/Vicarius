@@ -1,6 +1,7 @@
 #include "config.h"
 #include "gui_window.h"
 #include "input_handler.h"
+#include "manga_osk.h"
 #include "tray_icon.h"
 #include "win_utils.h"
 
@@ -64,11 +65,44 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR /*lpC
         return 1;
     }
 
+    std::unique_ptr<MangaOsk> mangaOsk;
+    mangaOsk = std::make_unique<MangaOsk>(
+        hInstance,
+        config,
+        [&config, &inputHandler]() {
+            inputHandler.SetConfig(config);
+            SaveConfigToIni(config);
+        },
+        [&inputHandler]() {
+            inputHandler.SetOskActive(false);
+        }
+    );
+    if (!mangaOsk->Initialize()) {
+        if (instanceMutex != nullptr) {
+            CloseHandle(instanceMutex);
+        }
+        return 1;
+    }
+
+    inputHandler.SetOskCallbacks(
+        [&mangaOsk, &inputHandler]() {
+            mangaOsk->Toggle();
+            inputHandler.SetOskActive(mangaOsk->IsVisible());
+        },
+        [&mangaOsk](const OskGamepadState& oskState, std::uint64_t nowMs) {
+            mangaOsk->ProcessGamepad(oskState, nowMs);
+        }
+    );
+
     trayIcon = std::make_unique<TrayIcon>(
         hInstance,
         [&guiWindow]() { guiWindow->Show(); },
         [&inputHandler]() { inputHandler.TogglePaused(); },
         [&inputHandler]() { inputHandler.ToggleMode(); },
+        [&mangaOsk, &inputHandler]() {
+            mangaOsk->Toggle();
+            inputHandler.SetOskActive(mangaOsk->IsVisible());
+        },
         [&running]() { running = false; }
     );
 
@@ -116,13 +150,19 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR /*lpC
 
         if (guiWindow->IsVisible()) {
             guiWindow->Render();
-        } else if (wantHighRes) {
-            const Uint64 delayNs = (config.gamePollingHz == 500)
-                ? 2'000'000ULL
-                : ((config.gamePollingHz == 250) ? 4'000'000ULL : 8'000'000ULL);
-            SDL_DelayPrecise(delayNs);
-        } else {
-            SDL_Delay(8);  // ~125 Hz polling in Desktop Mode
+        }
+        if (mangaOsk->IsVisible()) {
+            mangaOsk->Render();
+        }
+        if (!guiWindow->IsVisible() && !mangaOsk->IsVisible()) {
+            if (wantHighRes) {
+                const Uint64 delayNs = (config.gamePollingHz == 500)
+                    ? 2'000'000ULL
+                    : ((config.gamePollingHz == 250) ? 4'000'000ULL : 8'000'000ULL);
+                SDL_DelayPrecise(delayNs);
+            } else {
+                SDL_Delay(8);  // ~125 Hz polling in Desktop Mode
+            }
         }
     }
 
@@ -131,6 +171,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPSTR /*lpC
     }
 
     trayIcon.reset();
+    mangaOsk.reset();
     guiWindow.reset();
     if (instanceMutex != nullptr) {
         CloseHandle(instanceMutex);

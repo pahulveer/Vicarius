@@ -129,6 +129,45 @@ struct SystemChord {
     bool operator==(const SystemChord&) const = default;
 };
 
+enum class OskEngine : std::uint8_t {
+    MangaOsk = 0,
+    WindowsTabTip = 1
+};
+
+enum class OskDockPosition : std::uint8_t {
+    BottomCenter = 0,
+    TopCenter = 1,
+    Center = 2,
+    LastDragged = 3
+};
+
+struct OskMacroSlot {
+    std::string label;
+    std::string text;
+
+    bool operator==(const OskMacroSlot&) const = default;
+};
+
+struct OskConfig {
+    OskEngine engine = OskEngine::MangaOsk;
+    float scale = 1.0f;            // 0.70 .. 1.30
+    float opacity = 0.95f;         // 0.60 .. 1.00
+    OskDockPosition dockPosition = OskDockPosition::BottomCenter;
+    bool autoCloseOnEnter = false;
+    int posX = -1;
+    int posY = -1;
+    std::array<OskMacroSlot, 8> macros{{
+        {"CTRL+C", "^C"},
+        {"CTRL+V", "^V"},
+        {"CTRL+Z", "^Z"},
+        {"CTRL+A", "^A"},
+        {"ALT+TAB", "!TAB"},
+        {".com", ".com"},
+        {"@gmail.com", "@gmail.com"},
+        {"https://", "https://"}
+    }};
+};
+
 [[nodiscard]] constexpr std::uint32_t InputMask(ControllerInput input) noexcept {
     return 1u << static_cast<std::uint32_t>(input);
 }
@@ -163,6 +202,10 @@ struct VicariusConfig {
     SystemChord chordPause{InputMask(ControllerInput::LeftBumper) | InputMask(ControllerInput::RightBumper) | InputMask(ControllerInput::Start)};
     SystemChord chordMode{InputMask(ControllerInput::LeftBumper) | InputMask(ControllerInput::RightBumper) | InputMask(ControllerInput::Back)};
     SystemChord chordSwapSticks{0};
+    SystemChord chordOsk{InputMask(ControllerInput::LeftStickClick) | InputMask(ControllerInput::RightStickClick)};
+
+    // On-Screen Keyboard
+    OskConfig osk{};
 
     // System
     bool useHardwareScanCodes = true;

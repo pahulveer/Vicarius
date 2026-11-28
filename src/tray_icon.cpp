@@ -13,12 +13,14 @@ TrayIcon::TrayIcon(
     Callback onOpenConsole,
     Callback onTogglePause,
     Callback onSwitchMode,
+    Callback onToggleOsk,
     Callback onExit
 )
     : instance_(instance),
       onOpenConsole_(std::move(onOpenConsole)),
       onTogglePause_(std::move(onTogglePause)),
       onSwitchMode_(std::move(onSwitchMode)),
+      onToggleOsk_(std::move(onToggleOsk)),
       onExit_(std::move(onExit)) {}
 
 TrayIcon::~TrayIcon() {
@@ -169,6 +171,7 @@ void TrayIcon::ShowContextMenu() {
     }
 
     AppendMenuW(menu, MF_STRING, kMenuOpenConsole, L"Open Console");
+    AppendMenuW(menu, MF_STRING, kMenuToggleOsk, L"Toggle On-Screen Keyboard");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(
         menu,
@@ -230,6 +233,8 @@ LRESULT TrayIcon::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
             const UINT_PTR cmdId = LOWORD(wParam);
             if (cmdId == kMenuOpenConsole && onOpenConsole_) {
                 onOpenConsole_();
+            } else if (cmdId == kMenuToggleOsk && onToggleOsk_) {
+                onToggleOsk_();
             } else if (cmdId == kMenuSwitchMode && onSwitchMode_) {
                 onSwitchMode_();
             } else if (cmdId == kMenuTogglePause && onTogglePause_) {

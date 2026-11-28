@@ -480,6 +480,10 @@ void VicariusConfig::ResetSystemChordsDefaults() {
         InputMask(ControllerInput::Back)
     };
     chordSwapSticks = SystemChord{0};
+    chordOsk = SystemChord{
+        InputMask(ControllerInput::LeftStickClick) |
+        InputMask(ControllerInput::RightStickClick)
+    };
 }
 
 const char* GetControllerInputLabel(ControllerInput input) noexcept {
@@ -606,6 +610,15 @@ void SanitizeConfig(VicariusConfig& config) noexcept {
     SanitizeStick(config.desktopProfile.rightStick);
     SanitizeStick(config.gameProfile.leftStick);
     SanitizeStick(config.gameProfile.rightStick);
+
+    config.osk.scale = SafeClampFloat(config.osk.scale, 0.70f, 1.30f, 1.00f);
+    config.osk.opacity = SafeClampFloat(config.osk.opacity, 0.60f, 1.00f, 0.95f);
+    if (static_cast<int>(config.osk.engine) > static_cast<int>(OskEngine::WindowsTabTip)) {
+        config.osk.engine = OskEngine::MangaOsk;
+    }
+    if (static_cast<int>(config.osk.dockPosition) > static_cast<int>(OskDockPosition::LastDragged)) {
+        config.osk.dockPosition = OskDockPosition::BottomCenter;
+    }
 }
 
 std::filesystem::path GetIniFilePath() {
@@ -737,6 +750,41 @@ void LoadConfigFromIni(VicariusConfig& config) {
             if (key == "Pause") config.chordPause = DeserializeChord(val);
             else if (key == "ModeSwitch") config.chordMode = DeserializeChord(val);
             else if (key == "SwapSticks") config.chordSwapSticks = DeserializeChord(val);
+            else if (key == "OnScreenKeyboard") config.chordOsk = DeserializeChord(val);
+        } else if (section == "OSK") {
+            if (key == "Engine") {
+                int e = 0;
+                if (TryParseInt(val, e)) {
+                    config.osk.engine = (e == 1) ? OskEngine::WindowsTabTip : OskEngine::MangaOsk;
+                }
+            } else if (key == "Scale" && isFloat) {
+                config.osk.scale = std::clamp(fVal, 0.70f, 1.30f);
+            } else if (key == "Opacity" && isFloat) {
+                config.osk.opacity = std::clamp(fVal, 0.60f, 1.00f);
+            } else if (key == "DockPosition") {
+                int d = 0;
+                if (TryParseInt(val, d) && d >= 0 && d <= 3) {
+                    config.osk.dockPosition = static_cast<OskDockPosition>(d);
+                }
+            } else if (key == "AutoCloseOnEnter") {
+                config.osk.autoCloseOnEnter = (val == "1" || val == "true");
+            } else if (key == "PosX") {
+                int px = -1;
+                if (TryParseInt(val, px)) config.osk.posX = px;
+            } else if (key == "PosY") {
+                int py = -1;
+                if (TryParseInt(val, py)) config.osk.posY = py;
+            } else if (key.rfind("Macro", 0) == 0 && key.size() >= 7) {
+                const int idx = key[5] - '0';
+                if (idx >= 0 && idx < 8) {
+                    const std::string suffix = key.substr(6);
+                    if (suffix == "Label") {
+                        config.osk.macros[static_cast<std::size_t>(idx)].label = val;
+                    } else if (suffix == "Text") {
+                        config.osk.macros[static_cast<std::size_t>(idx)].text = val;
+                    }
+                }
+            }
         } else if (section == "System") {
             if (key == "UseHardwareScanCodes") {
                 config.useHardwareScanCodes = (val == "1" || val == "true");
@@ -813,7 +861,22 @@ void SaveConfigToIni(const VicariusConfig& config) {
         file << "[Chords]\n";
         file << "Pause=" << SerializeChord(safeConfig.chordPause) << "\n";
         file << "ModeSwitch=" << SerializeChord(safeConfig.chordMode) << "\n";
-        file << "SwapSticks=" << SerializeChord(safeConfig.chordSwapSticks) << "\n\n";
+        file << "SwapSticks=" << SerializeChord(safeConfig.chordSwapSticks) << "\n";
+        file << "OnScreenKeyboard=" << SerializeChord(safeConfig.chordOsk) << "\n\n";
+
+        file << "[OSK]\n";
+        file << "Engine=" << static_cast<int>(safeConfig.osk.engine) << "\n";
+        file << "Scale=" << safeConfig.osk.scale << "\n";
+        file << "Opacity=" << safeConfig.osk.opacity << "\n";
+        file << "DockPosition=" << static_cast<int>(safeConfig.osk.dockPosition) << "\n";
+        file << "AutoCloseOnEnter=" << (safeConfig.osk.autoCloseOnEnter ? 1 : 0) << "\n";
+        file << "PosX=" << safeConfig.osk.posX << "\n";
+        file << "PosY=" << safeConfig.osk.posY << "\n";
+        for (std::size_t i = 0; i < safeConfig.osk.macros.size(); ++i) {
+            file << "Macro" << i << "Label=" << safeConfig.osk.macros[i].label << "\n";
+            file << "Macro" << i << "Text=" << safeConfig.osk.macros[i].text << "\n";
+        }
+        file << "\n";
 
         file << "[System]\n";
         file << "UseHardwareScanCodes=" << (safeConfig.useHardwareScanCodes ? 1 : 0) << "\n";
