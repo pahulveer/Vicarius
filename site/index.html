@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VICARIUS — Manga Controller-to-Mouse &amp; Keyboard Engine</title>
+  <meta name="description" content="Act in place of another — a lightweight C++20 Windows controller-to-mouse, keyboard, and zero-focus Manga On-Screen Keyboard engine wrapped in a crisp DirectX 11 Manga UI." />
+  <meta property="og:title" content="VICARIUS — Controller-to-Mouse &amp; Keyboard Engine" />
+  <meta property="og:description" content="Lightweight C++20 Windows controller mapper with 500Hz Game Mode, live calibration, and a zero-focus Manga On-Screen Keyboard." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://pahulveer.github.io/Vicarius/" />
+  <meta property="og:image" content="https://pahulveer.github.io/Vicarius/assets/vicarius.png" />
+  <link rel="icon" type="image/x-icon" href="assets/vicarius.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Agdasima:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <img src="assets/vicarius.png" alt="Vicarius Logo" width="32" height="32" />
+        <span>VICARIUS</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#showcase">Showcase</a>
+        <a href="#controls">Controls</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="themeToggle" class="btn btn-secondary btn-sm" type="button" aria-label="Toggle theme">
+          THEME: PAPER
+        </button>
+        <a class="btn btn-amber btn-sm" href="https://github.com/pahulveer/Vicarius" target="_blank" rel="noopener noreferrer">
+          GITHUB
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO MANGA SPREAD -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="manga-box halftone-corners hero-left">
+          <div class="release-pill">
+            <span class="release-dot" aria-hidden="true"></span>
+            <span id="releaseBadge">LATEST RELEASE · v1.0.0</span>
+          </div>
+
+          <h1 class="hero-title">VICARIUS</h1>
+          <p class="hero-tagline">
+            Act in place of another — a lightweight C++20 Windows controller-to-mouse &amp; keyboard engine wrapped in a smooth Manga UI.
+          </p>
+
+          <div class="hero-cta-row">
+            <a id="downloadExeBtn" class="btn btn-amber" href="https://github.com/pahulveer/Vicarius/releases/latest" target="_blank" rel="noopener noreferrer">
+              <span>DOWNLOAD SETUP (.EXE)</span>
+              <span id="exeSizeTag" class="size-tag">INSTALLER</span>
+            </a>
+            <a id="downloadZipBtn" class="btn btn-secondary" href="https://github.com/pahulveer/Vicarius/releases/latest" target="_blank" rel="noopener noreferrer">
+              <span>PORTABLE (.ZIP)</span>
+              <span id="zipSizeTag" class="size-tag">ZIP</span>
+            </a>
+          </div>
+
+          <div class="hero-meta-strip">
+            <span class="meta-chip">WINDOWS 10 / 11</span>
+            <span class="meta-chip">ZERO DLLs</span>
+            <span class="meta-chip">MIT OPEN SOURCE</span>
+          </div>
+        </div>
+
+        <div class="manga-box halftone-corners hero-right">
+          <div class="radar-header">
+            <div>
+              <div class="panel-kicker">INTERACTIVE DEMO</div>
+              <h2 class="panel-title">STICK CALIBRATION</h2>
+            </div>
+            <span class="meta-chip">MOVE CURSOR</span>
+          </div>
+
+          <div class="radar-stage">
+            <svg id="radarSvg" class="radar-svg" viewBox="0 0 260 260" role="img" aria-label="Interactive Stick Calibration Radar">
+              <!-- Outer Radar Circles -->
+              <circle cx="130" cy="120" r="96" fill="var(--bg-card)" stroke="var(--ink)" stroke-width="2.5" />
+              <circle cx="130" cy="120" r="68" fill="none" stroke="var(--ink)" stroke-width="1.4" />
+              <circle cx="130" cy="120" r="42" fill="none" stroke="var(--ink)" stroke-width="1.2" />
+              <!-- Outer Threshold Ring (Emerald) -->
+              <circle cx="130" cy="120" r="90" fill="none" stroke="var(--emerald)" stroke-width="1.6" />
+              <!-- Inner Deadzone Ring (Amber) -->
+              <circle cx="130" cy="120" r="18" fill="rgba(255,176,0,0.16)" stroke="var(--amber)" stroke-width="2" />
+
+              <!-- Crosshair Axes + Arrowheads -->
+              <line x1="22" y1="120" x2="238" y2="120" stroke="var(--ink)" stroke-width="1.8" />
+              <line x1="130" y1="12" x2="130" y2="228" stroke="var(--ink)" stroke-width="1.8" />
+              <polygon points="244,120 235,115 235,125" fill="var(--ink)" />
+              <polygon points="16,120 25,115 25,125" fill="var(--ink)" />
+              <polygon points="130,6 125,15 135,15" fill="var(--ink)" />
+              <polygon points="130,234 125,225 135,225" fill="var(--ink)" />
+
+              <!-- Dynamic Vector Line + Tip -->
+              <line id="radarVecLine" x1="130" y1="120" x2="130" y2="120" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round" />
+              <circle id="radarDot" cx="130" cy="120" r="6" fill="var(--amber)" stroke="var(--ink)" stroke-width="2" />
+
+              <!-- 2.5D Tilting Joystick Base -->
+              <polygon points="104,252 156,252 148,236 112,236" fill="var(--bg-card-alt)" stroke="var(--ink)" stroke-width="2.2" />
+              <line id="joyShaft" x1="130" y1="244" x2="130" y2="222" stroke="var(--ink)" stroke-width="3.4" stroke-linecap="round" />
+              <circle id="joyKnob" cx="130" cy="220" r="7" fill="var(--ink)" stroke="var(--amber)" stroke-width="2" />
+            </svg>
+
+            <div class="coord-readout">
+              <span>L(</span>
+              <span id="coordX">+0.00</span>
+              <span>,</span>
+              <span id="coordY">+0.00</span>
+              <span>)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <div class="slanted-divider" aria-hidden="true"></div>
+    </div>
+
+    <!-- UI SHOWCASE -->
+    <section id="showcase" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="panel-kicker">DIRECTX 11 + DEAR IMGUI</div>
+            <h2 class="section-title">UI SHOWCASE</h2>
+          </div>
+          <p class="section-sub">Real captures from the desktop console + interactive Manga OSK preview.</p>
+        </div>
+
+        <div class="showcase-tabs" role="tablist" aria-label="UI Showcase Tabs">
+          <button class="tab-pill active" type="button" data-tab="overview" role="tab" aria-selected="true">OVERVIEW</button>
+          <button class="tab-pill" type="button" data-tab="keymap" role="tab" aria-selected="false">KEYMAP</button>
+          <button class="tab-pill" type="button" data-tab="calibrate" role="tab" aria-selected="false">CALIBRATE</button>
+          <button class="tab-pill" type="button" data-tab="system" role="tab" aria-selected="false">SYSTEM</button>
+          <button class="tab-pill" type="button" data-tab="osk" role="tab" aria-selected="false">MANGA OSK</button>
+        </div>
+
+        <div class="manga-box showcase-frame">
+          <div class="showcase-pane active" data-pane="overview">
+            <img class="showcase-img" src="assets/screenshots/overview.png" alt="Vicarius Overview Tab" loading="lazy" />
+            <div class="showcase-caption">
+              <span>01 // OVERVIEW — Live Stick Radar, Response Curve &amp; 1-Click Quick Profiles</span>
+              <span>MANGA PAPER · 125HZ DESKTOP</span>
+            </div>
+          </div>
+
+          <div class="showcase-pane" data-pane="keymap">
+            <img class="showcase-img" src="assets/screenshots/keymap.png" alt="Vicarius Keymap Tab" loading="lazy" />
+            <div class="showcase-caption">
+              <span>02 // KEYMAP — Independent Desktop/Game Profiles, Shift-Layer &amp; System Chords</span>
+              <span>HOLD · TOGGLE · REPEAT</span>
+            </div>
+          </div>
+
+          <div class="showcase-pane" data-pane="calibrate">
+            <img class="showcase-img" src="assets/screenshots/calibrate.png" alt="Vicarius Calibrate Tab" loading="lazy" />
+            <div class="showcase-caption">
+              <span>03 // CALIBRATE — 400ms Drift Zeroing, Trigger Hysteresis &amp; 500Hz Game Tuning</span>
+              <span>SUB-PIXEL PRECISION</span>
+            </div>
+          </div>
+
+          <div class="showcase-pane" data-pane="system">
+            <img class="showcase-img" src="assets/screenshots/system.png" alt="Vicarius System Tab" loading="lazy" />
+            <div class="showcase-caption">
+              <span>04 // SYSTEM — Startup, Theme Toggle &amp; On-Screen Keyboard Customization</span>
+              <span>0% IDLE GPU OVERHEAD</span>
+            </div>
+          </div>
+
+          <div class="showcase-pane" data-pane="osk">
+            <div class="osk-mock">
+              <div class="osk-mock-header">
+                <div class="osk-mock-brand">VICARIUS // OSK</div>
+                <div class="osk-mock-layers">
+                  <span class="osk-mock-tab active">ABC</span>
+                  <span class="osk-mock-tab">123</span>
+                  <span class="osk-mock-tab">SYM</span>
+                  <span class="osk-mock-tab">MACRO</span>
+                </div>
+              </div>
+              <div class="osk-mock-keys">
+                <div class="osk-mock-row">
+                  <span class="osk-key">1</span><span class="osk-key">2</span><span class="osk-key">3</span><span class="osk-key">4</span><span class="osk-key">5</span><span class="osk-key">6</span><span class="osk-key">7</span><span class="osk-key">8</span><span class="osk-key">9</span><span class="osk-key">0</span><span class="osk-key wide">BKSP</span>
+                </div>
+                <div class="osk-mock-row">
+                  <span class="osk-key wide">TAB</span><span class="osk-key">Q</span><span class="osk-key">W</span><span class="osk-key">E</span><span class="osk-key">R</span><span class="osk-key">T</span><span class="osk-key">Y</span><span class="osk-key">U</span><span class="osk-key">I</span><span class="osk-key">O</span><span class="osk-key">P</span>
+                </div>
+                <div class="osk-mock-row">
+                  <span class="osk-key wide">CAPS</span><span class="osk-key">A</span><span class="osk-key">S</span><span class="osk-key">D</span><span class="osk-key">F</span><span class="osk-key focused">G</span><span class="osk-key">H</span><span class="osk-key">J</span><span class="osk-key">K</span><span class="osk-key">L</span><span class="osk-key wide">ENTER</span>
+                </div>
+                <div class="osk-mock-row">
+                  <span class="osk-key wide">SHIFT</span><span class="osk-key">Z</span><span class="osk-key">X</span><span class="osk-key">C</span><span class="osk-key">V</span><span class="osk-key">B</span><span class="osk-key">N</span><span class="osk-key">M</span><span class="osk-key">,</span><span class="osk-key">.</span><span class="osk-key">/</span>
+                </div>
+                <div class="osk-mock-row">
+                  <span class="osk-key">ESC</span><span class="osk-key">WIN</span><span class="osk-key space">SPACE</span><span class="osk-key">DEL</span><span class="osk-key">◀</span><span class="osk-key">▼</span><span class="osk-key">▶</span>
+                </div>
+              </div>
+              <div class="osk-mock-legend">
+                <span>A TYPE</span>
+                <span>X BKSP</span>
+                <span>Y SPACE</span>
+                <span>LB SHIFT</span>
+                <span>RB LAYER</span>
+                <span>LT/RT CARET</span>
+                <span>START ENTER</span>
+                <span>B CLOSE</span>
+              </div>
+            </div>
+            <div class="showcase-caption">
+              <span>ZERO-FOCUS OVERLAY (WS_EX_NOACTIVATE) — Types into browsers, Discord, Notepad &amp; games</span>
+              <span>TRIGGER: L3 + R3</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CORE FEATURES (2x2 MANGA GRID) -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="panel-kicker">BUILT IN C++20</div>
+            <h2 class="section-title">CORE CAPABILITIES</h2>
+          </div>
+          <p class="section-sub">Zero runtime dependencies, ~0% idle GPU overhead, instant profile switching.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="manga-box manga-box-hover halftone-corners feature-card">
+            <span class="comic-bang">500 HZ!</span>
+            <div class="feature-num">01 // DUAL-MODE ENGINE</div>
+            <h3 class="feature-title">DESKTOP &amp; GAME MODES</h3>
+            <p class="feature-desc">
+              Smooth 125 Hz sub-pixel desktop cursor and scrolling, plus a 500 Hz Game Mode with hardware scan-code WASD, 3D camera look, and outer-ring auto-sprint.
+            </p>
+          </article>
+
+          <article class="manga-box manga-box-hover halftone-corners feature-card">
+            <div class="feature-num">02 // 100% FLEXIBLE MAPPING</div>
+            <h3 class="feature-title">STICKS, BUTTONS &amp; SHIFT</h3>
+            <p class="feature-desc">
+              Assign either stick to Cursor, Look, Smooth Scroll, WASD, Arrows, or Custom 4-Way keys. One-click Swap Sticks/Triggers, Hold/Toggle/Repeat modes, and Shift-Layer.
+            </p>
+          </article>
+
+          <article class="manga-box manga-box-hover halftone-corners feature-card">
+            <div class="feature-num">03 // LIVE CALIBRATION</div>
+            <h3 class="feature-title">DRIFT ZEROING &amp; CURVES</h3>
+            <p class="feature-desc">
+              400 ms stick drift zeroing, dual-stick radar, customizable acceleration curve, inner/outer deadzones, and trigger press/release hysteresis.
+            </p>
+          </article>
+
+          <article class="manga-box manga-box-hover halftone-corners feature-card">
+            <span class="comic-bang">NEW!</span>
+            <div class="feature-num">04 // MANGA ON-SCREEN KEYBOARD</div>
+            <h3 class="feature-title">ZERO-FOCUS CONTROLLER OSK</h3>
+            <p class="feature-desc">
+              Pop up a borderless DirectX 11 OSK via L3 + R3 without ever unfocusing your active app. Includes ABC / 123 / SYM / 8-slot MACRO layers, scale, opacity, and docking.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEFAULT CHORDS & FAQ -->
+    <section id="controls" class="section">
+      <div class="container chords-faq-grid">
+        <div class="manga-box chords-card">
+          <div class="panel-kicker">CUSTOMIZABLE IN KEYMAP</div>
+          <h2 class="panel-title">DEFAULT SYSTEM CHORDS</h2>
+
+          <table class="chords-table">
+            <thead>
+              <tr>
+                <th>Chord</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="chord-kbd">LB + RB + START</span></td>
+                <td>Pause / Resume all controller input</td>
+              </tr>
+              <tr>
+                <td><span class="chord-kbd">LB + RB + BACK</span></td>
+                <td>Toggle Desktop Mode / Game Mode</td>
+              </tr>
+              <tr>
+                <td><span class="chord-kbd">L3 + R3</span></td>
+                <td>Toggle Manga On-Screen Keyboard (OSK)</td>
+              </tr>
+              <tr>
+                <td><span class="chord-kbd">SYSTEM TRAY</span></td>
+                <td>Left-click console · Right-click quick menu</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="faq" class="manga-box faq-card">
+          <div class="panel-kicker">TRANSPARENT ANSWERS</div>
+          <h2 class="panel-title">FREQUENTLY ASKED QUESTIONS</h2>
+
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>Setup (.exe) vs. Portable (.zip) — which should I use?</summary>
+              <div class="faq-body">
+                <strong>Setup (.exe)</strong> installs Vicarius to Program Files, adds Start Menu shortcuts, and stores your settings in <code>%APPDATA%\Vicarius\vicarius.ini</code>.
+                <strong>Portable (.zip)</strong> includes <code>portable.flag</code> next to <code>Vicarius.exe</code> so all settings stay self-contained in the same folder—ideal for USB drives.
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>Why does Windows SmartScreen show a warning?</summary>
+              <div class="faq-body">
+                Vicarius is an unsigned open-source indie build. Windows SmartScreen flags new unsigned executables by default. Click <strong>More info → Run anyway</strong>, or compile directly from the C++20 source on GitHub.
+              </div>
+            </details>
+
+            <details class="faq-item">
+              <summary>Which games and apps are compatible?</summary>
+              <div class="faq-body">
+                Vicarius uses Win32 <code>SendInput</code> with hardware scan codes (<code>KEYEVENTF_SCANCODE</code>), so it works across Windows desktop apps, browsers, emulators, and single-player / indie PC games. Kernel-level anti-cheats (such as Riot Vanguard) intentionally block software-injected input.
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="brand" style="font-size: 24px;">
+          <img src="assets/vicarius.png" alt="Vicarius" width="28" height="28" />
+          <span>VICARIUS</span>
+        </div>
+        <div class="footer-meta">
+          MIT License · Agdasima typography under SIL Open Font License 1.1
+        </div>
+      </div>
+
+      <div class="footer-links">
+        <a href="https://github.com/pahulveer/Vicarius" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+        <a href="https://github.com/pahulveer/Vicarius/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/pahulveer/Vicarius/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
