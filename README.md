@@ -13,7 +13,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/pahulveer/Vicarius?style=for-the-badge&labelColor=0A0C10&color=FFB000)](https://github.com/pahulveer/Vicarius/releases/latest)
 [![MIT License](https://img.shields.io/badge/License-MIT-0A0C10?style=for-the-badge&labelColor=0A0C10&color=FFB000)](LICENSE)
 
-[**Download Windows Installer (`.exe`)**](https://github.com/pahulveer/Vicarius/releases/latest) &nbsp;•&nbsp; [**Download Portable Edition (`.zip`)**](https://github.com/pahulveer/Vicarius/releases/latest)
+[**Live Website**](https://pahulveer.github.io/Vicarius/) &nbsp;•&nbsp; [**Download Windows Installer (`.exe`)**](https://github.com/pahulveer/Vicarius/releases/latest) &nbsp;•&nbsp; [**Download Portable Edition (`.zip`)**](https://github.com/pahulveer/Vicarius/releases/latest)
 
 </div>
 
